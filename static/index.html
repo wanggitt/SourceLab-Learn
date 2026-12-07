@@ -1,0 +1,641 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SourceLab Learn · 论文学习工作台</title>
+  <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/vendor/pdfjs/pdf_viewer.min.css">
+  <link rel="stylesheet" href="/vendor/katex/katex.min.css">
+  <script src="/vendor/katex/katex.min.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <div><strong class="brand">SourceLab Learn</strong><span class="badge">学习工作台</span></div>
+    <p>从筛选文献到可核查的阅读、笔记与迁移</p>
+    <span id="health" class="health">正在连接…</span>
+  </header>
+  <nav class="view-controls" aria-label="页面布局与字号">
+    <button id="toggle-library" type="button" aria-controls="library-panel" aria-expanded="true">收起文献库</button>
+    <button id="toggle-assistant" type="button" aria-controls="assistant-panel" aria-expanded="true">收起 Agent 栏</button>
+    <button id="focus-assistant" type="button" aria-pressed="false">Agent 专注模式</button>
+    <span class="control-spacer"></span>
+    <span class="view-label">页面文字</span>
+    <button id="font-smaller" type="button" aria-label="缩小页面文字">A−</button>
+    <output id="font-level" aria-live="polite">100%</output>
+    <button id="font-larger" type="button" aria-label="放大页面文字">A+</button>
+    <button id="layout-reset" type="button">恢复默认布局</button>
+  </nav>
+  <section id="product-onboarding" class="product-onboarding" aria-labelledby="product-title">
+    <div class="product-hero">
+      <div><span class="product-kicker">SOURCE LAB / YOUR READING DESK</span>
+        <h1 id="product-title">从研究方向，走向一篇读懂的论文。</h1>
+        <p>先找对文献，再带着问题阅读。建立你的学习路线、核查原文，并留下真正有用的笔记。</p></div>
+      <div class="hero-reading-art" aria-hidden="true">
+        <div class="hero-paper-preview">
+          <div class="hero-paper-header"><span class="hero-paper-dot"></span>论文原文</div>
+          <span class="hero-paper-line hero-paper-line-long"></span>
+          <span class="hero-paper-line"></span>
+          <span class="hero-paper-line hero-paper-line-short"></span>
+          <span class="hero-paper-evidence">找到关键证据</span>
+          <span class="hero-paper-line hero-paper-line-end"></span>
+        </div>
+        <div class="hero-thought-note"><span>↗</span> 写下自己的理解</div>
+      </div>
+    </div>
+    <div id="product-flow" class="product-flow" aria-label="学习流程">
+      <span>01 明确目标</span><span>02 筛选文献</span><span>03 精读与查证</span><span>04 笔记与迁移</span>
+    </div>
+    <section id="product-profile" class="product-profile" aria-labelledby="product-profile-title">
+      <div class="product-section-title"><span class="product-kicker">01 / 你的研究画像</span><h2 id="product-profile-title">你想研究什么？</h2>
+        <p>画像只保存在当前浏览器。改变方向与目的，即可重新生成阅读路线。</p></div>
+      <div class="product-fields">
+        <label>研究领域<input id="profile-field" maxlength="80" placeholder="例如：计算机视觉 / 材料科学" autocomplete="off"></label>
+        <label>具体方向<input id="profile-topic" maxlength="160" placeholder="例如：医学图像分割" autocomplete="off"></label>
+        <label>阅读目的<select id="profile-purpose">
+          <option value="background">了解背景知识</option><option value="direction">把握研究方向</option>
+          <option value="design">学习课题设计</option><option value="writing">提升逻辑写作</option>
+        </select></label>
+        <label>目前基础<select id="profile-level">
+          <option value="start">刚入门</option><option value="some">已有基础</option><option value="strong">可以独立阅读</option>
+        </select></label>
+        <label class="product-wide">当前想解决的问题（选填）<textarea id="profile-objective" maxlength="300" rows="2" placeholder="例如：了解常见基线和评测指标，找到两个待验证的改进方向"></textarea></label>
+      </div>
+      <div class="product-actions">
+        <button id="product-generate" class="btn primary" type="button">生成阅读路线 <span aria-hidden="true">↗</span></button>
+      </div>
+      <p id="product-status" role="status" aria-live="polite"></p>
+    </section>
+    <section id="product-plan" class="product-plan" hidden aria-label="个性化阅读路线"></section>
+    <section class="product-discovery" aria-labelledby="product-discovery-title">
+      <div><span class="product-kicker">02 / 发现与筛选</span><h2 id="product-discovery-title">先筛选，再下载。</h2>
+        <p id="product-discover-note">看题目 → 关键词 → 摘要，再决定是否获取全文；只凭题目或引用数不能判断质量。</p>
+        <div id="product-links" class="product-resources"></div></div>
+      <div class="product-screen">
+        <strong>三步筛选法</strong>
+        <ol><li><b>标题</b><span>是否直接涉及你的问题？</span></li>
+        <li><b>关键词</b><span>任务、数据、方法是否匹配？</span></li>
+        <li><b>摘要</b><span>背景、目的、结果和局限是否值得细读？</span></li></ol>
+        <p>DBLP / Scholar 只提供人工检索入口；PDF 请在原站确认权限后自行上传。arXiv 只下载用户确认的合法编号。</p>
+      </div>
+    </section>
+    <div class="product-transition"><div><span class="product-kicker">03 / 深度阅读</span>
+      <h2>读懂它，再谈借鉴。</h2><p>选择文献库中的论文，按目的逐步精读，回到 PDF 核对后记录理解。</p></div>
+      <button id="product-open-reader" class="btn primary" type="button">进入单篇阅读 ↓</button></div>
+  </section>
+  <section id="learning-brief" class="learning-brief card" aria-labelledby="learning-title">
+    <div class="learning-brief-copy">
+      <span class="eyebrow">PERSONALIZED LEARNING / 论文学习闭环</span>
+      <h2 id="learning-title">围绕你的目标学习一篇论文</h2>
+      <p>按阅读目的选择任务，逐页查证后写下你的理解。</p>
+      <p class="hint">先想、查证、再解释。</p>
+    </div>
+    <div class="learning-controls">
+      <label for="learn-goal">本次目标
+        <select id="learn-goal">
+          <option value="fact">定位原文事实</option>
+          <option value="method">理解方法与公式</option>
+          <option value="critical">批判性阅读与局限</option>
+        </select>
+      </label>
+      <label for="learn-level">我的基础
+        <select id="learn-level">
+          <option value="start">刚入门</option>
+          <option value="some">已有基础</option>
+          <option value="strong">可以独立阅读</option>
+        </select>
+      </label>
+      <button id="learn-start" class="btn primary" type="button">开始学习</button>
+    </div>
+    <p id="learn-paper" class="learning-paper" role="status">请先选择已解析的论文。</p>
+    <p id="learn-guidance" class="learning-guidance"></p>
+    <section id="learn-plan" class="learning-plan" aria-live="polite"></section>
+    <p id="learn-progress" class="learning-progress"></p>
+    <div id="learn-tasks" class="learning-tasks" aria-label="按目标安排的练习任务"></div>
+    <section id="learn-coach" class="learning-coach" hidden aria-label="交互式分步阅读引导">
+      <div class="learn-coach-header"><strong id="learn-coach-title">分步阅读引导</strong><span id="learn-coach-step"></span></div>
+      <div id="learn-coach-content"></div>
+      <p id="learn-coach-feedback" role="status" aria-live="polite"></p>
+      <div class="learn-coach-actions">
+        <button id="learn-coach-back" class="btn light" type="button">上一步</button>
+        <button id="learn-coach-next" class="btn primary" type="button">下一步</button>
+      </div>
+    </section>
+    <section id="learn-note-panel" class="learning-notes" hidden aria-label="人工核查和学习总结">
+      <h3 id="learn-current-task">当前练习</h3>
+      <p>右侧检索证据后，打开 PDF 核对原文；以下内容由你填写，系统不会自动判分或捏造引文。</p>
+      <div class="learning-form-grid">
+        <label for="learn-page">PDF 物理页码<input id="learn-page" type="number" min="1" max="10000" placeholder="例如 4"></label>
+        <label for="learn-rating">我现在能否解释<select id="learn-rating">
+          <option value="need_help">还不理解，需重新查证</option>
+          <option value="can_explain">自评可以解释</option>
+        </select></label>
+      </div>
+      <label for="learn-evidence">原文短句或无证据说明<textarea id="learn-evidence" rows="2" maxlength="300" placeholder="记录 PDF 的短句；没有找到则说明当前来源不足"></textarea></label>
+      <label for="learn-answer">我的理解 / 人工修正<textarea id="learn-answer" rows="3" maxlength="1000" placeholder="我原先以为……；核对 PDF 第……页后，我认为……"></textarea></label>
+      <label class="learning-check"><input id="learn-verified" type="checkbox"> 我已亲自打开原 PDF 核对；此勾选不等于系统保证正确</label>
+      <div class="learning-buttons">
+        <button id="learn-save" class="btn primary" type="button">保存我的修正</button>
+        <button id="learn-export" class="btn light" type="button">导出学习记录 JSON</button>
+      </div>
+    </section>
+    <p id="learn-feedback" class="learning-status" role="status" aria-live="polite"></p>
+    <details class="learning-history-panel"><summary>查看本论文的人工学习记录</summary><div id="learn-history"></div></details>
+    <label class="learning-advanced" hidden><input id="learn-advanced" type="checkbox" checked> 拓展工具已开放</label>
+    <p class="learning-privacy">个人笔记保存在本机浏览器。公开部署前需要账户与数据保护。</p>
+  </section>
+  <main id="page-layout">
+    <aside id="library-panel" class="library card">
+      <div class="section-head"><div><span class="eyebrow">01 / LIBRARY</span><h2>文献库</h2></div><span id="count" class="count">0 篇</span></div>
+      <label class="upload">
+        <input id="upload" type="file" accept="application/pdf,.pdf" multiple>
+        <span>＋ 上传 PDF（支持多选）</span>
+      </label>
+      <div class="library-index" aria-label="按领域主题分类的文献索引">
+        <label for="library-topic-filter">按主题筛选</label>
+        <select id="library-topic-filter"><option value="">全部主题</option></select>
+        <input id="library-search" type="search" placeholder="按论文名 / 文件名检索" aria-label="搜索文献库">
+        <p class="hint">目录优先依据本地提取的论文摘要生成待核对建议；已手工确认的分类保留并优先。无摘要（例如教材）或领域交叉时不乱猜，可单篇确认后调用 AI 建议，再人工采用。</p>
+        <button id="library-accept-suggestions" class="btn light" type="button" hidden>确认全部目录建议</button>
+      </div>
+      <div class="sample-form">
+        <label for="sample">本地样例库 · 教学示例与公开论文</label>
+        <select id="sample"><option value="">选择论文…</option></select>
+        <button id="sample-btn" class="btn light">导入所选样例</button>
+      </div>
+      <form id="arxiv-form" class="sample-form">
+        <label for="arxiv-title">arXiv 公开 API · 按论文题名检索</label>
+        <input id="arxiv-title" maxlength="160" placeholder="例如 Attention Is All You Need" required>
+        <button type="submit" class="btn light">检索候选</button>
+      </form>
+      <div id="arxiv-candidates" class="arxiv-candidates"></div>
+      <details class="compare-panel">
+        <summary>探索近期论文 · 手动刷新</summary>
+        <form id="recent-form" class="sample-form">
+          <input id="recent-topic" maxlength="160" placeholder="主题，如 machine translation" required>
+          <button type="submit" class="btn light">查询近期论文</button>
+        </form>
+        <p class="hint">结果留存本机。每篇可按需核对 DBLP / Crossref 的题名严格匹配与出版来源，并打开 Google Scholar 手动检查；DBLP 若出现反机器人拦截则不会绕过。Google Scholar 不自动爬取、模型不负责猜测期刊。年度期刊影响因子需要许可及年份明确的 JCR 来源，缺失时显示未核验，会议不适用。没找到仓库链接≠未开源。</p>
+        <div id="recent-results" class="arxiv-candidates"></div>
+      </details>
+      <details class="compare-panel">
+        <summary>定期主题追踪 · 仅保存元数据</summary>
+        <form id="tracking-form" class="sample-form">
+          <label for="tracking-topic">订阅主题（本机最多 5 个）</label>
+          <input id="tracking-topic" maxlength="120" placeholder="例如 machine translation" required>
+          <select id="tracking-interval" aria-label="自动刷新间隔">
+            <option value="1440">每 24 小时</option>
+            <option value="360">每 6 小时</option>
+            <option value="10080">每 7 天</option>
+          </select>
+          <button type="submit" class="btn light">创建主题订阅</button>
+        </form>
+        <button id="tracking-reload" class="btn light" type="button">查看最新运行状态</button>
+        <div id="tracking-list"></div>
+      </details>
+      <p class="hint">候选先确认再下载；仅允许 arXiv 数字型 ID。导入为后台任务；扫描件进行本地 OCR。</p>
+      <div id="papers" class="paper-list"><p class="empty">暂无论文。可从上方样例库选一篇，或自行上传 PDF。</p></div>
+      <section id="version-panel" class="versions" hidden>
+        <div class="section-head"><div><span class="eyebrow">VERSION CONTROL</span><h2>版本对比</h2></div></div>
+        <p class="hint" id="version-description"></p>
+        <button id="version-compare" class="btn light" type="button">查看候选差异</button>
+        <div id="version-results"></div>
+      </section>
+    </aside>
+
+    <div id="library-resizer" class="panel-resizer" role="separator" tabindex="0" aria-label="拖动调整文献库宽度；方向键微调" aria-orientation="vertical" aria-controls="library-panel" aria-valuemin="260" aria-valuemax="640" aria-valuenow="310"></div>
+    <section class="workspace">
+      <section id="insights-section" class="insights-section card" hidden aria-labelledby="insights-title">
+        <div class="insights-head">
+          <div><span class="product-kicker">03 / 精读地图</span><h2 id="insights-title">选择一篇已解析的论文开始</h2></div>
+          <span id="insights-status" class="insights-status" role="status">等待选择论文</span>
+        </div>
+        <div id="insights-content"></div>
+      </section>
+      <details id="learning-125" class="learning-125 card" hidden>
+        <summary>04 / 整理我的文献笔记 <span>1 个思路 · 2 个图表 · 5 种表达</span></summary>
+        <div class="learning-125-body">
+          <p id="learning-125-paper" class="learning-125-title"></p>
+          <p class="hint">记录自己从论文中学到什么，而不是机械摘抄。可分次填写；内容仅保存在当前浏览器。</p>
+          <label>1 个可借鉴的思路<textarea id="one-idea" rows="2" maxlength="800" placeholder="这个思路适用于我的课题吗？有哪些前提未验证？"></textarea></label>
+          <div class="learning-125-grid">
+            <label>图表 1 · 页码与启发<textarea id="chart-one" rows="2" maxlength="800" placeholder="PDF 第几页？展示了什么？我想借鉴什么形式？"></textarea></label>
+            <label>图表 2 · 页码与启发<textarea id="chart-two" rows="2" maxlength="800" placeholder="图表与作者的结论是否一致？"></textarea></label>
+          </div>
+          <label>5 种值得学习的表达方式<textarea id="sentences" rows="3" maxlength="800" placeholder="记录五种结构或衔接方式，并用自己的话改写；不照搬原句。"></textarea></label>
+          <div class="learning-125-actions">
+            <button id="learning-125-open" class="btn light" type="button">打开原 PDF ↗</button>
+            <button id="learning-125-save" class="btn primary" type="button">保存我的笔记</button>
+          </div>
+          <p id="learning-125-status" role="status" aria-live="polite"></p>
+        </div>
+      </details>
+      <section class="reader card">
+        <div class="section-head">
+          <div><span class="eyebrow">02 / READ</span><h2 id="reader-title">选择一篇论文阅读</h2></div>
+          <div class="reader-actions"><span id="reader-page">—</span><button id="inline-reader-toggle" class="btn light" type="button" hidden>切换原生 PDF 阅读器</button><a id="open-pdf" target="_blank" rel="noopener">打开原 PDF ↗</a><button id="open-workspace" class="nav-link" type="button" hidden>在独立阅读工作区打开 ↗</button></div>
+        </div>
+        <p id="reader-paper-name" class="reader-paper-name">当前论文：未选择</p>
+        <div class="reader-stage">
+        <div id="reader-navigation" class="reader-navigation" hidden>
+          <button id="reader-nav-collapse" class="reader-nav-collapse" type="button" aria-expanded="true" aria-controls="headings" title="向左收起章节目录">← 收起目录</button>
+          <div class="reader-nav-content"><h3>章节目录 · 按页定位</h3><div id="headings"></div></div>
+        </div>
+        <div class="reader-main">
+        <div id="reader-empty" class="reader-empty">
+          <span class="symbol">⌕</span>
+          <h3>论文、证据与阅读保持在同一处</h3>
+          <p>点击左侧论文，或点击右侧问答证据跳转到 PDF 页。</p>
+        </div>
+        <iframe id="pdf-view" title="论文 PDF 阅读器" hidden></iframe>
+        <section id="inline-reader" class="inline-reader" hidden aria-label="可划线的 PDF 页面与原位译注">
+          <div class="inline-reader-toolbar">
+            <button id="inline-prev" class="btn light" type="button">← 上一页</button>
+            <span id="inline-page-status" role="status">载入 PDF 页面…</span>
+            <button id="inline-next" class="btn light" type="button">下一页 →</button>
+            <button id="inline-translate-page" class="btn light" type="button">一键翻译当前整页</button>
+            <button id="inline-export-md" class="btn light" type="button">导出 Markdown</button>
+            <button id="inline-export-html" class="btn light" type="button">导出 HTML</button>
+          </div>
+          <div class="inline-appearance" aria-label="译注颜色和透明度">
+            <label>原文标记色 <select id="inline-mark-color">
+              <option value="amber">淡黄</option><option value="mint">薄荷绿</option>
+              <option value="sky">浅蓝</option><option value="lilac">浅紫</option>
+            </select></label>
+            <label>标记浓度 <input id="inline-mark-opacity" type="range" min="0.04" max="0.36" step="0.02" value="0.12"></label>
+            <label><input id="inline-mark-hidden" type="checkbox">不显示原文标记</label>
+            <label>译注底色 <select id="inline-note-color">
+              <option value="amber">暖黄</option><option value="mint">薄荷绿</option>
+              <option value="sky">浅蓝</option><option value="lilac">浅紫</option>
+            </select></label>
+            <label>译注浓度 <input id="inline-note-opacity" type="range" min="0.45" max="0.98" step="0.03" value="0.72"></label>
+          </div>
+          <p id="inline-translation-status" class="hint" role="status"></p>
+          <p class="hint">划选原文后翻译，或确认费用后一键翻译整页；译文保存于本地数据库，翻页回来仍可点原文旁的小标签展开。导出当前论文全部已保存译文为 Markdown／HTML；未翻译的片段不伪造。PDF 原文不改动，双栏和扫描页定位须核对。</p>
+          <div id="inline-page-shell" class="inline-page-shell">
+            <canvas id="inline-page-canvas" aria-label="PDF.js 渲染的当前原文页"></canvas>
+            <img id="inline-page-image" alt="扫描件 OCR 降级时从原 PDF 渲染的当前页" draggable="false" hidden>
+            <div id="inline-text-layer" class="textLayer inline-text-layer"></div>
+            <div id="inline-notes-layer" class="inline-notes-layer"></div>
+            <button id="inline-translate-selection" class="btn inline-selection-action" type="button" hidden>翻译选中原文</button>
+            <button id="inline-ask-selection" class="btn inline-selection-action inline-ask-selection" type="button" hidden>问这段原文</button>
+          </div>
+        </section>
+        <details id="bilingual-panel" class="bilingual-panel" hidden>
+          <summary>翻译任务与失败记录（可选）</summary>
+          <p id="translation-mode" class="capability-note" role="status">检查翻译服务…</p>
+          <p class="hint">译文保存后在 PDF 原文旁以标签标记，点击展开。此处用于检查任务进度、失败原因和续译；全论文 Markdown／HTML 导出在上方 PDF 工具栏。</p>
+          <div class="bilingual-controls">
+            <label>起始页<input id="bilingual-first" type="number" min="1" value="1"></label>
+            <label>结束页<input id="bilingual-last" type="number" min="1" value="1"></label>
+            <label>目标语言
+              <select id="bilingual-target">
+                <option value="zh-CN">中文</option><option value="en">英文</option>
+              </select>
+            </label>
+            <button id="bilingual-create" class="btn light" type="button">翻译所选整页范围（可能多次计费）</button>
+            <button id="bilingual-refresh" class="btn light" type="button">查看任务进度</button>
+          </div>
+          <div id="bilingual-jobs"></div>
+          <div id="bilingual-reading" hidden>
+            <div class="bilingual-controls">
+              <button id="bilingual-prev" class="btn light" type="button">← 上一页</button>
+              <span id="bilingual-page-label"></span>
+              <button id="bilingual-next" class="btn light" type="button">下一页 →</button>
+              <button id="bilingual-close" class="btn light" type="button">返回 PDF</button>
+              <button id="bilingual-selection-translate" class="btn light" type="button">翻译原文栏选中文字</button>
+            </div>
+            <p id="bilingual-selection-result" class="hint"></p>
+            <p class="hint">拖动任意一栏，会按相同文本块锚点同步另一栏；仅对已翻译完成的块生效。</p>
+            <div class="bilingual-panes">
+              <div id="bilingual-source" class="bilingual-pane"></div>
+              <div id="bilingual-target-pane" class="bilingual-pane"></div>
+            </div>
+          </div>
+        </details>
+        <div id="source-preview" class="source-preview" hidden>
+          <div class="source-preview-actions">
+            <span id="preview-status">原文位置预览</span>
+            <button id="close-preview" class="btn light" type="button">返回 PDF 阅读器</button>
+          </div>
+          <img id="preview-image" alt="含证据区域标记的 PDF 页面；若无法定位则仅显示页面">
+        </div>
+        </div>
+        </div>
+      </section>
+
+        <details id="reference-drilldown-panel" class="card structure-view" hidden>
+          <summary>参考文献下钻 · 原文候选 → 核对 arXiv → 确认下载到文献库</summary>
+        <p class="hint">属于所选论文。带明确 arXiv ID 的引用需核对官方元数据并手动确认后入库；作者—年份引用没有 [n] 时使用候选序号，不能当作 PDF 原始引用编号。</p>
+          <button id="refresh-references" class="btn light" type="button">刷新当前论文引用候选</button>
+          <div id="reference-candidates"></div>
+          <button id="references-close" class="btn light" type="button">收起参考文献 ↑</button>
+        </details>
+      <details id="structure-panel" class="card structure-view" hidden>
+        <summary>文档结构总览 · 论文信息/中文摘要/图表/公式/附录</summary>
+        <div id="structure-paper-info"><p class="hint">选择一篇已解析的论文后显示论文信息；摘要中文由用户确认翻译后显示。</p></div>
+        <button id="load-structure" class="btn light" type="button">提取当前论文结构</button>
+        <p class="hint">图表分析只在点击对应按钮并确认费用后进行；滚动和展开不会自动调用模型。</p>
+<div id="structure-results">
+          <div id="equation-actions" class="equation-actions">
+            <button id="explain-all-equations" class="btn light" type="button" hidden>解释全部编号公式（需模型）</button>
+            <button id="method-figure-generate" class="btn light" type="button">AI 绘制当前论文方法流程（确认费用）</button>
+            <p id="method-figure-request-status" class="hint" role="status" aria-live="polite"></p>
+            <p class="hint">先核对公式解释，再生成方法图；点击公式时若模型未绑定具体节点，会突出同页候选并明确标为“页级线索”。均需确认模型费用，不把推断当作原论文结论。</p>
+            <details class="equation-help">
+              <summary>公式解释与方法图如何审查？</summary>
+              <p class="hint">联合公式审查每组最多 4 条、最多 5 次模型请求；无缓存可能计费。方法图根据 PDF 段落与公式编号生成，原文短引文只能用于定位，不验证语义；公式如无明确映射仅能显示同页候选。模型错误不会补画新公式或推断因果。</p>
+            </details>
+          </div>
+          <div id="equations-all-results" aria-live="polite"></div>
+          <div id="method-figure-inline" class="method-figure-inline" hidden>
+            <div class="method-figure-inline-head">
+              <strong>方法流程 · 待核查草稿</strong>
+              <div class="method-figure-zoom-controls" aria-label="方法图大小">
+                <button id="method-zoom-out" class="btn light" type="button" aria-label="缩小方法图">−</button>
+                <output id="method-zoom-value" class="method-zoom-label">100%</output>
+                <button id="method-zoom-in" class="btn light" type="button" aria-label="放大方法图">＋</button>
+                <button id="method-zoom-reset" class="btn light" type="button">重置</button>
+                <button id="method-float-open" class="btn light" type="button">浮动放大 ↗</button>
+              </div>
+            </div>
+            <p id="method-figure-inline-status" class="method-figure-inline-status" role="status" aria-live="polite">点击公式可高亮流程中的对应节点。</p>
+            <div id="method-figure-inline-warnings"></div>
+            <div id="method-figure-inline-preview" class="method-figure-svg"></div>
+            <div id="method-figure-example" class="method-figure-example" aria-live="polite"></div>
+          </div>
+          <p class="hint">选择已解析论文后自动提取本地结构、引用候选和 Future Work；点击候选可定位原 PDF 页。翻译、公式解释、下载和删除等可能计费或有破坏性的操作仍需明确点击确认。</p>
+        </div>
+        <details id="paper-method-draft" class="compare-panel">
+          <summary>当前论文原方法图 · 可编辑副本（仅阅读论文，不是你的新方案）</summary>
+          <p class="hint">先在上方结构总览生成当前论文方法图；这里复用同一份可编辑草稿并可导出 draw.io。箭头、公式归属须核对原 PDF；不自动写进论文框架草稿。</p>
+          <button id="paper-method-reuse" class="btn light" type="button">查看当前论文方法图副本</button>
+          <div id="paper-method-draft-preview"></div>
+          <button id="paper-method-drawio" class="btn light" type="button">下载可编辑 draw.io 图</button>
+          <pre id="paper-method-mermaid" class="diagram-code"></pre>
+        </details>
+      </details>
+
+      <section class="lower">
+        <div class="card panel">
+          <div class="section-head"><div><span class="eyebrow">04 / GRAPH</span><h2>局域引用关系</h2></div><button id="graph-btn" class="btn light">刷新</button></div>
+          <p class="hint">仅从 References 区建立可查证的引用边；排名只代表当前文献库。</p>
+          <div class="graph-legend" aria-label="图谱结构角色和选中状态图例">
+            <span><i class="graph-key foundation" aria-hidden="true"></i>基石候选（库内入度≥3）</span>
+            <span><i class="graph-key hub" aria-hidden="true"></i>局部枢纽</span>
+            <span><i class="graph-key derivative" aria-hidden="true"></i>边缘衍生</span>
+            <span><i class="graph-key isolated" aria-hidden="true"></i>暂无本地引文边</span>
+            <span><i class="graph-key selected" aria-hidden="true"></i>橙环＝加入 Future Work；绿环＝当前阅读</span>
+          </div>
+          <p class="hint">形状仅根据当前库中可定位的入度/出度标识局部结构，不等于学术地位或论文质量；重复点击节点可取消 Future Work 选取。</p>
+          <div class="graph-controls">
+            <input id="graph-search" type="search" placeholder="搜索节点题名或 arXiv ID" aria-label="搜索图谱论文">
+            <select id="graph-edge-filter" aria-label="筛选图谱引用边">
+              <option value="all">所有引用边</option>
+              <option value="arxiv_id">仅 arXiv ID 证据</option>
+              <option value="title">仅完整题名证据</option>
+            </select>
+            <button id="graph-clear" class="btn light" type="button">清除选择</button>
+          </div>
+          <p id="graph-selection" class="hint">点击节点后仅高亮其直接引用与被引用的邻居。</p>
+          <div id="graph-future-choice" class="graph-future-choice" aria-live="polite"></div>
+          <div id="graph" class="graph"><p class="empty">导入两篇及以上论文后可查看。</p></div>
+          <button id="graph-expand" class="btn light" type="button" disabled>放大关系图</button>
+          <button id="graph-review" class="btn light" type="button">列出局域引文事实（非文献综述）</button>
+          <div id="graph-review-results"></div>
+          <section id="graph-future-container" aria-label="局域图谱所选文献的 Future Work 分析">
+            <div class="horizon-panel graph-horizon">
+              <div class="section-head">
+                <div><span class="eyebrow">HORIZON</span><h2>所选文献的 Future Work</h2></div>
+                <button id="future-btn" class="btn light" type="button">分析当前论文与图谱所选</button>
+              </div>
+              <p class="hint">当前阅读论文始终保留；在上方引用图点击其他论文可追加，再点一次取消。只分析所选论文原文，未找到不代表已解决。</p>
+              <div id="future-local-papers" class="future-local-papers"></div>
+              <div id="future-results"><p class="empty">选择已解析论文后开始分析。</p></div>
+              <div id="future-extra-results"></div>
+            </div>
+          </section>
+          <details class="compare-panel">
+            <summary>可选：全库 Future Work 时间线（手动，与上方所选范围独立）</summary>
+          <p class="hint">点击后显示文献库各篇论文提取的 Future Work 候选（最多 18 条），不受上方图谱选中范围限制；仅是原文线索，不判断问题是否已解决或方向是否新颖。</p>
+            <button id="frontier-refresh" class="btn light" type="button">点击展示文献库各篇论文的 Future Work 线索</button>
+            <button id="frontier-model" class="btn light" type="button" disabled>AI 草拟带引文的局域短综述（确认计费）</button>
+            <div id="frontier-model-results"></div>
+            <div id="frontier-results"></div>
+          </details>
+        </div>
+      </section>
+    </section>
+
+    <div id="assistant-resizer" class="panel-resizer" role="separator" tabindex="0" aria-label="拖动调整 Agent 栏宽度；方向键微调" aria-orientation="vertical" aria-controls="assistant-panel" aria-valuemin="320" aria-valuemax="850" aria-valuenow="370"></div>
+    <aside id="assistant-panel" class="assistant" tabindex="0" aria-label="依据原文提问与论文框架草稿的共同滚动区">
+      <div class="card qa">
+        <div class="section-head"><div><span class="eyebrow">03 / EVIDENCE</span><h2>依据原文提问</h2></div><span class="dot"></span></div>
+        <p class="hint">问论文内容或继续追问；检索与模型调用状态实时更新，回答附可展开的原文证据。不会展示模型私有思维。</p>
+        <p id="ask-mode" class="capability-note" role="status">正在检查问答能力…</p>
+        <label class="field-label" for="scope">单篇问答范围（不影响下方跨论文选择）</label>
+        <select id="scope"><option value="">全部已解析文献</option></select>
+        <button id="evidence-history-toggle" class="btn light" type="button" hidden aria-expanded="false">查看更早对话</button>
+        <div id="evidence-conversation" class="conversation evidence-chat" role="log" aria-label="原文问答多轮历史" aria-live="polite"></div>
+        <form id="ask-form">
+          <input id="ask-quote" type="hidden" maxlength="1600">
+          <div id="ask-quote-chip" class="chat-quote-chip" hidden><span id="ask-quote-label"></span><button id="ask-quote-clear" type="button" aria-label="移除附带原文">×</button></div>
+          <textarea id="question" placeholder="问论文任何问题；Enter 发送，Shift+Enter 换行…" rows="3" maxlength="300" required aria-label="输入论文问题"></textarea>
+          <div class="chat-route-tools">
+            <input id="chat-mode" type="hidden" value="auto">
+            <details id="chat-paper-picker"><summary>跨论文对比／复合任务参与论文（2–4 篇）</summary>
+              <div id="chat-paper-choices"></div>
+            </details>
+          </div>
+          <div class="chat-controls"><button id="evidence-new-thread" class="btn light" type="button">新对话</button><button id="ask-submit" class="btn primary" type="submit">发送 ↗</button></div>
+          <details class="chat-options"><summary>对话设置 · 原文与模型</summary>
+            <label class="flow-mode-choice"><input id="ask-auto-answer" type="checkbox" checked> 使用已配置 AI 回答（原文片段可能发送外部服务并计费，发送前确认）</label>
+            <p class="hint">按真实检索事件实时更新；核验通过后展示回答。无证据或模型失败时如实说明，不模拟逐 token 输出。</p>
+          </details>
+          <input id="ask-live-mode" type="checkbox" checked hidden aria-hidden="true">
+        </form>
+        <details id="review-workflow" class="review-workflow" hidden>
+          <summary>高级：查看检索、排除错误证据与重新检索</summary>
+          <div class="review-workflow-head">
+            <strong>可干预研究流程</strong>
+            <span id="review-status" class="review-status">等待检索</span>
+          </div>
+          <p class="hint">下方展示真实工具事件，不展示模型私有思维链。可修改问题或下方检索词后重新检索；排除证据后再提交。更正只影响本轮，不训练模型。</p>
+          <label class="field-label" for="review-query">本轮检索词（可修改后重新检索）</label>
+          <input id="review-query" type="text" maxlength="300" aria-label="本轮检索词">
+          <button id="review-start" class="btn light" type="button">按修改后的检索词重查 ↻</button>
+          <div id="review-timeline"></div>
+          <div id="review-evidence"></div>
+          <div class="review-actions">
+            <label><input id="review-use-model" type="checkbox"> 请求模型生成带引文中文解释（可能计费）</label>
+            <button id="review-finalize" class="btn primary" type="button" disabled>提交人工筛选</button>
+          </div>
+        </details>
+        <div id="answer" hidden aria-live="polite"></div>
+        <details id="audit-panel" class="compare-panel">
+          <summary>Agent 审计记录</summary>
+          <p class="hint">默认仅显示最近 5 条，点击单条问题查看执行步骤。历史太多时可点“查看全部”或放大阅读。</p>
+          <button id="audit-expand" class="btn light" type="button" aria-expanded="false">放大审计记录</button>
+          <button id="audit-refresh" class="btn light" type="button">刷新审计</button>
+          <button id="audit-more" class="btn light" type="button" hidden>查看全部 20 条</button>
+          <div id="audit-list"><p class="hint">尚无记录。</p></div>
+        </details>
+        <details id="research-advanced-tools" class="compare-panel">
+          <summary>人工评测与调试（可选） · 盲标／逐格标注／组会笔记</summary>
+        <details id="compare-panel" class="compare-panel">
+          <summary>人工标注版证据矩阵（普通对比请在上方对话提问）</summary>
+          <p class="hint">选择 2–4 篇论文，沿用上方问题；生成六维方法论候选证据矩阵。逐页核对 PDF、排除错证据并写下人工解释；系统不自动判断想法是否已解决。</p>
+          <div id="compare-choices"></div>
+          <label class="compare-choice"><input id="matrix-blind" type="checkbox"><span>盲标评测：先逐篇填写六维全文金标准，再揭示系统候选；揭示后锁定金标准。</span></label>
+          <button id="compare-btn" class="btn light" type="button">逐篇检索证据</button>
+          <div id="compare-results"></div>
+        </details>
+        <details id="meeting-panel" class="compare-panel">
+          <summary>一周组会素材 · 人工笔记 + 原文依据</summary>
+          <p class="hint">在多论文证据矩阵的候选片段点击“记入本周”，然后填写本人观察/问题/假设。只汇集实际保存的笔记与操作类型，不自动虚构一周的研究结论。可下载素材 JSON，也可在服务端具备 Node.js 和 artifact-tool 时生成可编辑 PPTX。</p>
+          <p id="meeting-source" class="hint">尚未选原文：先逐篇检索，在候选片段上点击“记入本周”。</p>
+          <label class="field-label" for="meeting-kind">笔记类型</label>
+          <select id="meeting-kind"><option value="observation">人工观察</option><option value="question">待查问题</option><option value="hypothesis">待验证假设</option></select>
+          <textarea id="meeting-note" rows="3" maxlength="1200" placeholder="至少 5 字，写你的理解或下一步；此文字不等同 PDF 已证实的事实。"></textarea>
+          <button id="meeting-save" type="button" class="btn light">保存带来源的人工笔记</button>
+          <button id="meeting-refresh" type="button" class="btn light">查看近 7 天</button>
+          <button id="meeting-export" type="button" class="btn light">导出组会素材 JSON</button>
+          <button id="meeting-pptx" type="button" class="btn primary">生成可编辑组会 PPTX</button>
+          <div id="meeting-results" role="status"></div>
+        </details>
+        <details id="task-panel" class="compare-panel">
+          <summary>独立工具调试（普通复合任务请在上方对话提问）</summary>
+          <p class="hint">例如“比较两篇论文的方法并提取未来工作”。勾选模型后先请求白名单工具规划，再将工具找到的原文片段发送模型尝试生成逐句 [n] 引用的答案；任一步失败退回来源，不会自动下载或删除。可能发生两次模型计费。</p>
+          <textarea id="task-instruction" rows="2" placeholder="比较两篇论文的方法并查看未来工作"></textarea>
+          <div id="task-choices"></div>
+          <label class="compare-choice">
+            <input id="task-use-model" type="checkbox">
+            <span>请求模型规划并根据原文回答（最多两次可能计费的模型请求；失败回退证据）</span>
+          </label>
+          <button id="task-run" class="btn light" type="button">运行复合任务</button>
+          <div id="task-results"></div>
+        </details>
+        </details>
+      </div>
+      <div class="card writing">
+        <div class="section-head"><div><span class="eyebrow">06 / WRITE</span><h2>论文框架草稿</h2></div></div>
+        <p class="hint">默认仅生成本地证据辅助模板和待验证的 Method/Experiments 计划；不会凭 Idea 自动产生实验结果。勾选论文并明确选择模型后，才会额外请求 DeepSeek 写有 [n] 引文的 Introduction/Related Work 背景草稿；检验通过仍不是论文成稿。可另外确认费用生成 AI 拟议方法拓扑。</p>
+        <p class="hint">建议输入：研究任务与目标领域、要改造的原论文方法/模块、目标数据集与划分、基线、指标、资源及验证假设。例如“把所选论文的决策级融合用于遥感地物识别；对比源方法和简单融合；数据集、划分、指标待选择”。只写“换一个数据集”不足以推断具体实验，系统会标待选择。</p>
+        <p id="writing-mode" class="capability-note" role="status">离线规则框架 · 无模型生成</p>
+        <div id="writing-conversation" class="conversation" role="log" aria-label="写作多轮历史" aria-live="polite"></div>
+        <button id="writing-new-thread" class="btn light" type="button">新建写作会话</button>
+        <label class="field-label" for="writing-followup">本轮修改要求（保留前几轮草稿，重新核对原文）</label>
+        <textarea id="writing-followup" rows="2" maxlength="300" placeholder="例如：缩小到方法差异，补充局限性；每轮重新生成并保留旧版本"></textarea>
+        <form id="outline-form">
+          <textarea id="idea" placeholder="必填：任务与目标（5–300 字），例如：将所选论文的决策融合方法迁移至遥感地物识别，比较直接应用与简单融合基线" rows="3" required></textarea>
+          <textarea id="plan-details" placeholder="可选：目标数据集与许可、训练/测试划分、对比方法、评价指标、消融、计算资源、风险。没有的留空，AI 必须写待选/待核验；最多 500 字。" rows="3" maxlength="500"></textarea>
+          <div id="writing-choices"></div>
+          <label class="compare-choice"><input id="writing-use-model" type="checkbox" disabled>
+            <span>可选：请求模型生成带 [n] 引文的草稿（将原文片段发送至所配模型；需人工核对）</span>
+          </label>
+          <label class="flow-mode-choice"><input id="writing-stream-mode" type="checkbox" checked> 实时显示检索、模型调用和校验进度（不是模型私有思维）</label>
+          <button id="outline-submit" class="btn light" type="submit">生成有出处的框架候选</button>
+          <button id="writing-plan-ai" class="btn light" type="button" disabled>AI 设计任务/假设/数据与实验（确认计费）</button>
+          <button id="verify-writing-refs" class="btn light" type="button">核对所选论文官方作者/年份</button>
+        </form>
+        <div id="writing-flow" class="flow-trace" role="log" aria-live="polite"></div>
+        <div id="writing-plan-results" role="status"></div>
+        <div id="outline"></div>
+        <div id="writing-verification"></div>
+        <details id="write-data-folder" class="write-tool-folder">
+          <summary>📁 数据与学术图表 · CSV 工具</summary>
+          <p class="hint">支持三类 CSV：① 实验指标（类别+至少一列数值）；② ImageID 后跟 Vesicle/Papule 等 0/1 标签：按标签统计图像数量、可排除“Do not consider this image”；③ ID/哈希+标签类别列：按类别全量频数统计。多标签图像会在多个类别重复计数，**不是模型准确率**。≤256 MB/200 万行。图表在此处缩略显示，点“放大查看”可阅读横纵轴。</p>
+          <div class="data-tools">
+            <label class="mini-upload">上传 CSV<input id="csv" type="file" accept=".csv,text/csv"></label>
+            <label id="csv-group-control" class="csv-category-control" hidden>类别统计列 <select id="csv-group" aria-label="选择分组统计的类别列"></select></label>
+            <select id="chart-type" aria-label="图表类型"><option value="bar">分组柱状图</option><option value="line">多系列折线图</option><option value="radar">归一化二维雷达图</option><option value="radar3d">三维分层雷达（等轴投影）</option></select>
+            <button id="chart-open" class="btn light" type="button" disabled>放大查看图表</button>
+            <button id="export-chart" class="btn light" type="button" disabled>导出 SVG</button>
+          </div>
+          <div id="chart" class="chart"><p class="empty">实验指标 CSV：类别 + 数值列；图像/标签元数据 CSV：按类别列统计样本频数，不会将标签误当准确率。</p></div>
+          <p class="hint">抽样图不代表全量分布；如需精确论文结果表，请上传已聚合的 CSV 而不是将大规模数据集直接可视化为 20 行。</p>
+          <p id="caption" class="caption"></p>
+          <div id="data-table" class="data-table"></div>
+        </details>
+        <details class="compare-panel">
+          <summary>可复制架构拓扑图</summary>
+          <p class="hint">默认仅生成固定科研流程模板。选中论文并输入 Idea 后，可另行确认费用，请模型将原文证据节点与待验证的设计节点分开，生成可复制 Mermaid；短引文核查通过也不证明架构正确。</p>
+          <button id="diagram-btn" class="btn light" type="button">生成离线流程模板</button>
+          <button id="diagram-ai-btn" class="btn light" type="button" disabled>AI 草拟方法拓扑（确认计费）</button>
+          <div id="diagram-ai-status" role="status"></div>
+          <div id="diagram-preview"></div>
+          <button id="diagram-expand" class="btn light" type="button" disabled>放大拓扑图</button>
+          <button id="diagram-download" class="btn light" type="button" disabled>下载 SVG</button>
+          <pre id="diagram-code" class="diagram-code"></pre>
+        </details>
+        <details id="paper-method-draft" class="compare-panel">
+          <summary>复用论文方法图草稿（与研究 Idea 分开）</summary>
+          <p class="hint">先在“文档结构总览”确认费用，生成当前论文的原方法解释图；这里复用同一份可编辑数据，不把原论文方法冒充你的新方案。箭头、公式归属均须核对 PDF。</p>
+          <button id="paper-method-reuse" class="btn light" type="button">引用当前论文方法图</button>
+          <div id="paper-method-draft-preview"></div>
+          <button id="paper-method-drawio" class="btn light" type="button">下载可编辑 draw.io 图</button>
+          <pre id="paper-method-mermaid" class="diagram-code"></pre>
+        </details>
+      </div>
+    </aside>
+  </main>
+  <section id="audit-window" class="audit-window" role="dialog" aria-modal="true" aria-label="Agent 审计记录放大视图" hidden>
+    <div class="audit-window-head"><h2>Agent 审计记录</h2><div>
+      <button id="audit-large-refresh" class="btn light" type="button">刷新</button>
+      <button id="audit-close" class="btn light" type="button">关闭（Esc）</button>
+    </div></div>
+    <div id="audit-large-list" class="audit-large-list"></div>
+  </section>
+  <section id="method-figure-float" class="method-figure-float" aria-label="当前论文的 AI 方法流程图" hidden>
+    <div id="method-figure-drag" class="method-figure-drag" tabindex="0" aria-label="拖动方法图窗口">
+      <strong id="method-figure-title">论文方法图 · 待核查</strong>
+      <div class="method-figure-zoom-controls">
+        <button id="method-float-zoom-out" class="btn light" type="button" aria-label="缩小方法图">−</button>
+        <output id="method-float-zoom-value" class="method-zoom-label">100%</output>
+        <button id="method-float-zoom-in" class="btn light" type="button" aria-label="放大方法图">＋</button>
+        <button id="method-figure-close" class="btn light" type="button" aria-label="收起方法图">×</button>
+      </div>
+    </div>
+    <p id="method-figure-status" class="hint" role="status">点击公式，在方法图中查看对应位置。</p>
+    <div id="method-figure-warnings" aria-live="polite"></div>
+    <div id="method-figure-svg" class="method-figure-svg"></div>
+    <details id="method-figure-edit"><summary>人工编辑节点与箭头标签</summary>
+      <div id="method-figure-fields"></div>
+    </details>
+    <button id="method-figure-export" class="btn light" type="button">下载可编辑 SVG</button>
+    <button id="method-figure-drawio" class="btn light" type="button">下载可编辑 draw.io</button>
+  </section>
+  <section id="chart-window" class="chart-window" role="dialog" aria-modal="true" aria-label="图表放大预览" hidden>
+    <div class="chart-window-head"><h2>学术图表 · 放大预览</h2>
+      <button id="chart-close" class="btn light" type="button">关闭（Esc）</button>
+    </div>
+    <div id="chart-window-preview"></div>
+    <p id="chart-window-caption" class="caption"></p>
+  </section>
+  <section id="visual-window" class="chart-window" role="dialog" aria-modal="true" aria-label="图谱或拓扑图放大预览" hidden>
+    <div class="chart-window-head"><h2 id="visual-title">图形放大阅读</h2><div>
+      <button id="visual-smaller" class="btn light" type="button">−</button>
+      <output id="visual-scale" aria-live="polite">100%</output>
+      <button id="visual-larger" class="btn light" type="button">+</button>
+      <button id="visual-reset" class="btn light" type="button">重置</button>
+      <button id="visual-download" class="btn light" type="button">下载 SVG</button>
+      <button id="visual-close" class="btn light" type="button">关闭（Esc）</button>
+    </div></div>
+    <div id="visual-preview" class="visual-preview"></div>
+    <p id="visual-caption" class="hint"></p>
+  </section>
+  <div id="toast" role="status" aria-live="polite"></div>
+  <script type="module" src="/pdfjs-reader.mjs"></script>
+  <script src="/app.js" defer></script>
+  <script src="/learning-competition.js" defer></script>
+  <script src="/learning-coach.js" defer></script>
+  <script src="/learning-product.js" defer></script>
+  <script src="/learning-insights.js" defer></script>
+  <script src="/learning-discovery.js" defer></script>
+  <script src="/learner-progress.js" defer></script>
+  <script src="/learning-notes-125.js" defer></script>
+  <script src="/learning-navigation.js" defer></script>
+  <script src="/learning-carousel.js" defer></script>
+  <script src="/learning-triage.js" defer></script>
+</body>
+</html>

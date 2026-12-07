@@ -1,0 +1,31 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+.pytest_cache/
+
+# Secrets and local state
+.env
+public.env
+data/
+*.sqlite3
+REMOTE_DEMO_SECURITY.md
+
+# Local rendered/temporary QA artifacts
+_docx_qa/
+tests/human_eval/previews/
+tests/ui_qa_*.png
+tests/ui_inline_qa.png
+outputs/
+.pdfjs-dist-*.tgz
+.pdfjs-*-list.html
+.npm-cache/
+
+# OS/editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Local screenshot for competition UI review
+tests/learning_preview.png
